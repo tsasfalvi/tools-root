@@ -1,13 +1,13 @@
 [versions]
-springBootVersion = "3.5.4"
+springBootVersion = "4.1.1"
 springBootDependencyManagementVersion = "1.1.7"
-springAiVersion = "1.1.6"
-playwrightVersion = "1.54.0"
-jacksonVersion = "2.17.2"
-junitVersion = "5.10.0"
-mockitoVersion = "5.11.0"
-assertjVersion = "3.26.3"
-wiremockVersion = "3.6.0"
+springAiVersion = "2.0.0"
+playwrightVersion = "1.62.0"
+jacksonVersion = "2.19.4"
+junitVersion = "5.14.4"
+mockitoVersion = "5.23.0"
+assertjVersion = "3.27.7"
+wiremockVersion = "3.13.2"
 
 [plugins]
 springBootPlugin = { id = "org.springframework.boot", version.ref = "springBootVersion"}

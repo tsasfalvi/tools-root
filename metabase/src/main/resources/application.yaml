@@ -1,0 +1,44 @@
+spring:
+  main:
+    banner-mode: off
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE
+        name: 'metabase'
+        annotation-scanner:
+          enabled: true
+    mvc:
+      async:
+        request-timeout: -1
+  config:
+    import:
+      - 'optional:file:${user.home}/.config/tools-root/metabase-mcp.yaml'
+
+server:
+  port: 8767
+
+logging:
+  level:
+    root: 'WARN'
+    toolsroot.metabase: 'INFO'
+
+metabase:
+  # Local docker databases (environment 'local'); define per service in ~/.config/tools-root/metabase-mcp.yaml:
+  #   metabase.local.services.<service>: {jdbc-url, username, password, compose-dir, compose-service}
+  local:
+    services: {}
+  external-catalog-path: '${user.home}/.config/tools-root/metabase-query-catalog.yaml'
+  max-rows: 100
+  max-queries-per-minute: 20
+
+import:
+  from-files:
+    enabled: false
+
+# Metabase configuration keys (provide values in ~/.config/tools-root/metabase-mcp.yaml)
+METABASE_USERNAME: 'value'
+METABASE_INT_BASE_URL: 'value'
+METABASE_INT_PASSWORD: 'value'
+METABASE_PREPROD_BASE_URL: 'value'
+METABASE_PREPROD_PASSWORD: 'value'

@@ -3,16 +3,18 @@
 # Each test pipes a JSON payload to the hook and checks the exit code.
 # Exit 2 = blocked (expected for DENY tests), exit 0 = allowed (expected for ALLOW tests).
 #
-# Model: Claude is confined to the safe roots (~/tsasfalvi_claude, ~/claude_review)
-# plus operational roots (~/.claude, /tmp, /var/tmp). Inside those, the old
+# Model: Claude is confined to the safe roots (CLAUDE_SAFE_ROOTS; the test creates two
+# temporary directories) plus operational roots (~/.claude, /tmp, /var/tmp). Inside those, the old
 # sensitive-file denylist is relaxed. A small hard-secret floor and the
 # destructive-command list still apply.
 #
 # Override the hook under test with:  HOOK="python3 /path/to/hook.py" bash <this>
 
 HOOK="${HOOK:-python3 $(dirname "$0")/deny_sensitive_access.py}"
-SAFE="$HOME/tsasfalvi_claude"
-REVIEW="$HOME/claude_review"
+SAFE="$(mktemp -d)"
+REVIEW="$(mktemp -d)"
+trap 'rm -rf "$SAFE" "$REVIEW"' EXIT
+export CLAUDE_SAFE_ROOTS="$SAFE:$REVIEW"
 PASS=0
 FAIL=0
 
@@ -47,10 +49,10 @@ run_test "grep path outside"           deny  '{"tool_name":"Grep","tool_input":{
 
 # --- Confinement: paths inside the safe roots are allowed ---
 echo "=== Confinement: inside safe roots (allow) ==="
-run_test "read in tsasfalvi_claude"    allow "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$SAFE/repo/src/main/java/App.java\"}}"
+run_test "read in safe root"           allow "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$SAFE/repo/src/main/java/App.java\"}}"
 run_test "read tools-root clone"       allow "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$SAFE/tools-root/README.md\"}}"
 run_test "read in claude_review"       allow "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$REVIEW/repo/src/App.java\"}}"
-run_test "read nested review worktree" allow "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$SAFE/claude_review/repo/x.java\"}}"
+run_test "read nested review worktree" allow "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$SAFE/review/repo/x.java\"}}"
 run_test "write in safe zone"          allow "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$SAFE/repo/out.txt\",\"content\":\"x\"}}"
 run_test "edit in safe zone"           allow "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$SAFE/repo/src/App.java\",\"old_string\":\"a\",\"new_string\":\"b\"}}"
 run_test "grep path inside"            allow "{\"tool_name\":\"Grep\",\"tool_input\":{\"pattern\":\"x\",\"path\":\"$SAFE/repo/src\"}}"
@@ -140,6 +142,12 @@ run_test "cat README (relative)"       allow '{"tool_name":"Bash","tool_input":{
 run_test "jq .key accessor"            allow '{"tool_name":"Bash","tool_input":{"command":"jq -r .key config.json"}}'
 run_test "jq pipe to_entries .key"     allow '{"tool_name":"Bash","tool_input":{"command":"jq -r \"to_entries[] | .key\" data.json"}}'
 run_test "echo hello"                  allow '{"tool_name":"Bash","tool_input":{"command":"echo hello"}}'
+
+# --- CLAUDE_SAFE_ROOTS unset: no workspace is allowed ---
+echo "=== CLAUDE_SAFE_ROOTS unset ==="
+unset CLAUDE_SAFE_ROOTS
+run_test "unset: read workspace file"  deny  "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$HOME/workspace/repo/App.java\"}}"
+run_test "unset: read /tmp file"       allow '{"tool_name":"Read","tool_input":{"file_path":"/tmp/foo.txt"}}'
 
 # --- Summary ---
 echo ""

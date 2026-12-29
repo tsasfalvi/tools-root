@@ -4,6 +4,7 @@ spring:
   ai:
     mcp:
       server:
+        protocol: STREAMABLE
         name: 'bitbucket'
         annotation-scanner:
           enabled: true
@@ -12,7 +13,7 @@ spring:
         request-timeout: -1
   config:
     import:
-      - 'optional:file:${user.home}/.config/tsasfalvi/bitbucket-mcp.yaml'
+      - 'optional:file:${user.home}/.config/tools-root/bitbucket-mcp.yaml'
 
 server:
   port: 8766
@@ -20,7 +21,7 @@ server:
 logging:
   level:
     root: 'WARN'
-    com.tsasfalvi.tools.bitbucket: 'INFO'
+    toolsroot.bitbucket: 'INFO'
 
 # Bitbucket configuration keys (provide values in application-local.yaml)
 BITBUCKET_WORKSPACE: 'value'

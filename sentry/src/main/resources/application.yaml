@@ -1,0 +1,31 @@
+spring:
+  main:
+    banner-mode: off
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE
+        name: 'sentry'
+        annotation-scanner:
+          enabled: true
+    mvc:
+      async:
+        request-timeout: -1
+  config:
+    import:
+      - 'optional:file:${user.home}/.config/tools-root/sentry-mcp.yaml'
+
+server:
+  port: 8770
+
+logging:
+  level:
+    root: 'WARN'
+    toolsroot.sentry: 'INFO'
+
+# Sentry configuration keys (real values live in ~/.config/tools-root/sentry-mcp.yaml)
+SENTRY_BASE_URL: 'https://sentry.io'
+SENTRY_TOKEN: 'value'
+SENTRY_USERNAME: 'value'
+# Optional. Blank = use the only organization the token can see.
+SENTRY_ORG: ''

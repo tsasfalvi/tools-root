@@ -1,0 +1,17 @@
+# Named, read-only SQL catalog for the Metabase MCP server.
+# Every "sql" entry MUST be a single SELECT/WITH statement — enforced at
+# startup by QueryCatalog. Parameters are substituted via Metabase's native
+# "template-tags" mechanism ({{paramName}}), never via string concatenation.
+#
+# such a file need to be stored somewhere and configured at
+services:
+
+  some-service:
+    databaseId:
+      int: 7
+      preprod: 7
+    queries:
+      - name: current_timestamp
+        description: Sanity check — returns the database server's current timestamp.
+        sql: "select current_timestamp"
+        params: []

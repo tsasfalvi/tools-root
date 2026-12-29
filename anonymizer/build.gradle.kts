@@ -1,9 +1,11 @@
 plugins {
     application
+    `java-library`
 }
 
 dependencies {
-    implementation(libs.jacksonDatabind)
+    // api: strategies in other repos compile against Jackson transitively
+    api(libs.jacksonDatabind)
 
     testImplementation(platform(libs.junitBom))
     testImplementation(libs.junitJupiter)
@@ -14,7 +16,7 @@ tasks.test {
 }
 
 application {
-    mainClass.set("com.tsasfalvi.tools.anonymizer.Main")
+    mainClass.set("toolsroot.anonymizer.Main")
 }
 
 tasks.run.configure {
@@ -22,7 +24,9 @@ tasks.run.configure {
 }
 
 tasks.jar {
+    // distinct base name so an "anonymizer" jar from another repo fits into the same distribution lib/ dir
+    archiveBaseName.set("anonymizer-core")
     manifest {
-        attributes["Main-Class"] = "com.tsasfalvi.tools.anonymizer.Main"
+        attributes["Main-Class"] = "toolsroot.anonymizer.Main"
     }
 }

@@ -1,0 +1,37 @@
+name: claude-workspace
+services:
+  claude:
+    build:
+      context: .
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
+        USERNAME: ${USERNAME:?set USERNAME in .env (see .env.example)}
+        WORKSPACE: ${WORKSPACE:?set WORKSPACE in .env (see .env.example)}
+    image: claude-workspace
+    container_name: claude-workspace
+    stdin_open: true
+    tty: true
+    working_dir: ${WORKSPACE:?set WORKSPACE in .env (see .env.example)}
+    environment:
+      # Read by the deny hook (claude/hooks/deny_sensitive_access.py).
+      CLAUDE_SAFE_ROOTS: ${WORKSPACE}
+    volumes:
+      # Same path as on the host so absolute paths in CLAUDE.md / scripts still resolve.
+      # The container user has HOST_UID/HOST_GID, so the bind mount has the same owner on both sides.
+      - ${WORKSPACE}:${WORKSPACE}
+      # Claude login + config live in a volume, separate from the host ~/.claude.
+      - claude-config:/home/${USERNAME}/.claude-docker
+      - m2-cache:/home/${USERNAME}/.m2
+      - gradle-cache:/home/${USERNAME}/.gradle
+    # Deliberately NOT mounted: ~/.ssh, ~/.aws, host ~/.claude (no extra credentials).
+    # Long-lived container: start once with `docker compose up -d`, then
+    # `docker exec -it claude-workspace claude|bash`.
+    command: ["sleep", "infinity"]
+    init: true
+    restart: no
+
+volumes:
+  claude-config:
+  m2-cache:
+  gradle-cache:

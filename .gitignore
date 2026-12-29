@@ -13,5 +13,6 @@ api-client/config/secrets.json
 # xml: extractor output files
 xml/output*.xml
 
-docker-tools/mitm-data
-docker-tools/scripts
+claude/docker/mitm-data
+claude/docker/scripts
+claude/docker/.env

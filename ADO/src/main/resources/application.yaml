@@ -1,27 +1,30 @@
 spring:
   main:
-    web-application-type: none
     banner-mode: off
   ai:
     mcp:
       server:
-        stdio: true
+        protocol: STREAMABLE
         name: 'azure-devops'
         annotation-scanner:
           enabled: true
   config:
     import:
-      - 'optional:file:${user.home}/.config/tsasfalvi/ado-mcp.yaml'
+      - 'optional:file:${user.home}/.config/tools-root/ado-mcp.yaml'
+
+server:
+  port: 8768
 
 logging:
   level:
     root: 'WARN'
-    com.tsasfalvi.tools.ado: 'INFO'
+    toolsroot.ado: 'INFO'
 
 # ADO configuration keys (provide values in application-local.yaml)
 ADO_ORGANIZATION: 'value'
 ADO_PROJECT: 'value'
 ADO_TEAM: 'value'
+ADO_AREA_PATH: 'value'   # default area path, e.g. 'MyProject\\MyTeam'
 ADO_PAT: 'value'
 
 # TimeLog configuration keys (provide values in application-local.yaml)

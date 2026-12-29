@@ -1,0 +1,35 @@
+spring:
+  main:
+    banner-mode: off
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE
+        name: 'opensearch'
+        annotation-scanner:
+          enabled: true
+    mvc:
+      async:
+        request-timeout: -1
+  config:
+    import:
+      - 'optional:file:${user.home}/.config/tools-root/opensearch-mcp.yaml'
+
+server:
+  port: 8769
+
+logging:
+  level:
+    root: 'WARN'
+    toolsroot.opensearch: 'INFO'
+
+opensearch:
+  max-hits: 100
+  max-requests-per-minute: 30
+
+# OpenSearch configuration keys (provide values in ~/.config/tools-root/opensearch-mcp.yaml)
+OPENSEARCH_USERNAME: 'value'
+OPENSEARCH_INT_BASE_URL: 'value'
+OPENSEARCH_INT_PASSWORD: 'value'
+OPENSEARCH_PREPROD_BASE_URL: 'value'
+OPENSEARCH_PREPROD_PASSWORD: 'value'

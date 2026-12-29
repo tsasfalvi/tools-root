@@ -10,8 +10,8 @@ dependencyManagement {
 }
 
 dependencies {
-    implementation("org.springframework.boot:spring-boot-starter")
-    implementation(libs.springAiMcpServer)
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation(libs.springAiMcpServerWebMvc)
 }
 
 tasks.bootJar {

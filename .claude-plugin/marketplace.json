@@ -1,0 +1,12 @@
+{
+  "name": "tools-root",
+  "description": "Local tooling marketplace",
+  "owner": { "name": "Tamas Sasfalvi" },
+  "plugins": [
+    {
+      "name": "tools-root",
+      "source": "./claude",
+      "description": "Personal Claude Code tooling"
+    }
+  ]
+}

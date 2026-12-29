@@ -1,0 +1,6 @@
+{
+  "name": "tools-root",
+  "description": "Personal Claude Code tooling (skills; later hooks, MCPs, scripts)",
+  "version": "0.1.0",
+  "author": { "name": "Tamas Sasfalvi" }
+}

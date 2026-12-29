@@ -40,10 +40,15 @@ def normalize_path(raw: str, base: str = None) -> str:
 
 
 # Roots Claude may touch. Everything else is denied.
-#   SAFE_ROOTS         - the working area you keep clean for Claude.
+#   SAFE_ROOTS         - the working area you keep clean for Claude. Set it with the
+#                        CLAUDE_SAFE_ROOTS environment variable: absolute paths (or ~/...)
+#                        separated by os.pathsep (":" on Linux/macOS). If it is unset or
+#                        empty, no safe root exists and only OPERATIONAL_ROOTS are allowed.
 #   OPERATIONAL_ROOTS  - dirs Claude Code itself needs to function.
 SAFE_ROOTS = [
-    normalize_path("~/tsasfalvi_claude"),
+    normalize_path(p)
+    for p in os.environ.get("CLAUDE_SAFE_ROOTS", "").split(os.pathsep)
+    if p.strip()
 ]
 OPERATIONAL_ROOTS = [
     normalize_path("~/.claude"),  # memory, plans, todos, session state
@@ -52,10 +57,22 @@ OPERATIONAL_ROOTS = [
 ]
 ALLOWED_ROOTS = SAFE_ROOTS + OPERATIONAL_ROOTS
 
+# Individual read-only system/config files that are safe to read despite living
+# outside the allowed roots: no secrets, just non-sensitive metadata. Exact-path
+# match only (not a root prefix) to keep this narrow.
+SAFE_EXTRA_FILES = [
+    normalize_path("/etc/os-release"),  # resolves the usual /usr/lib/os-release symlink
+    normalize_path("~/.claude.json"),
+]
+
 # Blocked even inside an allowed root. Matched against normalized absolute paths.
 # Chiefly guards ~/.claude/.credentials (which sits under an operational root);
 # the rest live outside the roots and are already covered by confinement, but
 # are listed for defense in depth.
+PROC_DIAGNOSTIC_PATTERN = re.compile(
+    r"^/proc/(\d+|self)/(status|wchan|cmdline|comm|stat|statm|cgroup|fd)(/.*)?$"
+)
+
 HARD_SECRET_PATTERNS = [
     re.compile(r"/\.claude/\.credentials"),
     re.compile(r"/\.ssh/"),
@@ -89,25 +106,34 @@ BASH_HARD_SECRET_PATTERNS = [
 
 # Destructive command patterns (blocked everywhere).
 BASH_DESTRUCTIVE_PATTERNS = [
-    re.compile(r"rm\s+-rf"),
+    # rm with any recursive flag (-r, -R, -rf, -fr, -r -f, --recursive)
+    re.compile(r"\brm\b.*(\s-[a-zA-Z]*[rR]|\s--recursive)"),
     re.compile(r"curl\s+.*\|\s*(bash|sh|python3?|node)"),
     re.compile(r"wget\s+.*\|\s*(bash|sh|python3?|node)"),
-    re.compile(r"base64\s+-d.*\|\s*(bash|sh|python3?|node)"),
-    re.compile(r"eval\s*[\$(`]"),
-    re.compile(r"(^|;|&&|\|\|)\s*sudo\s+"),
-    re.compile(r"git\s+push\s+--force"),
-    re.compile(r"chmod\s+777"),
+    # base64 decode piped to a shell (both -d and --decode)
+    re.compile(r"base64\s+(--decode|-d\b).*\|\s*(bash|sh|python3?|node)"),
+    # eval followed by $, (, backtick, or a double-quoted command substitution
+    re.compile(r'eval\s*[\$(`"]'),
+    # sudo preceded by start-of-string, ;, &&, ||, or a plain pipe
+    re.compile(r"(^|;|&&|\|\||\|(?!\|))\s*sudo\s+"),
+    # git force-push via --force or short -f flag
+    re.compile(r"git\s+push\b.*(\s--force\b|\s-f\b)"),
+    # chmod world-writable: octal 777/0777 or symbolic a+... / ugo+...w...
+    re.compile(r"chmod\s+(0?777|a\+[rwx]+|[ugo]{3}\+[rwx]*w)"),
     re.compile(r">\s*/etc/"),
     re.compile(r"dd\s+.*of=/dev/"),
     re.compile(r"mkfs"),
     re.compile(r">\s*/dev/sd[a-z]"),
+    # writes to ~/.claude.json: it's read-exempt below, but must stay write-protected
+    re.compile(r">\s*\S*\.claude\.json\b"),
     re.compile(r"\b(shutdown|reboot|halt|poweroff)\b"),
     re.compile(r"crontab\s+-r"),
     re.compile(r"history\s+-[cw]"),
-    re.compile(r"iptables\s+-F"),
+    # iptables/ip6tables flush via -F or --flush
+    re.compile(r"ip6?tables\s+(-F\b|--flush\b)"),
 ]
 
-PATH_TOOLS = {"Read", "Glob", "Grep", "Edit", "Write"}
+PATH_TOOLS = {"Read", "Glob", "Grep", "Edit", "Write", "NotebookEdit"}
 
 
 def under_allowed_root(path: str) -> bool:
@@ -123,12 +149,20 @@ def is_hard_secret(path: str) -> bool:
     return any(p.search(path) for p in HARD_SECRET_PATTERNS)
 
 
-def path_denied(path: str):
-    """Return a reason string if this normalized path must be denied, else None."""
+def path_denied(path: str, read_only: bool = False):
+    """Return a reason string if this normalized path must be denied, else None.
+    `read_only` gates SAFE_EXTRA_FILES: those paths are only exempt from the
+    outside-safe-roots check for non-mutating access (Read/Grep/Glob, Bash)."""
     if not path:
         return None  # cwd-relative op with no explicit target; allow.
+    if path == "/dev/null":
+        return None  # exact match only; writes there discard output, never delete real content.
     if is_hard_secret(path):
         return "hard-secret"
+    if PROC_DIAGNOSTIC_PATTERN.match(path):
+        return None  # read-only process introspection (status/wchan/fd/cmdline); no env/mem access.
+    if read_only and path in SAFE_EXTRA_FILES:
+        return None
     if not under_allowed_root(path):
         return "outside-safe-roots"
     return None
@@ -143,13 +177,15 @@ def bash_path_candidates(command: str):
     /, ~, or $HOME, plus the value half of key=value tokens (e.g. of=/dev/sda).
     Bare words, relative paths, URLs and flags are intentionally skipped."""
     for raw_tok in command.split():
-        tok = raw_tok.strip("\"'`()<>;|&")
-        parts = [tok]
-        if "=" in tok:
-            parts.append(tok.split("=", 1)[1])
-        for part in parts:
-            if part and looks_like_path(part):
-                yield part
+        # Split further on redirect operators so cat</etc/hosts yields /etc/hosts
+        for sub_tok in re.split(r"[<>]+", raw_tok):
+            tok = sub_tok.strip("\"'`()<>;|&,")
+            parts = [tok]
+            if "=" in tok:
+                parts.append(tok.split("=", 1)[1])
+            for part in parts:
+                if part and looks_like_path(part):
+                    yield part
 
 
 def audit(tool: str, target: str, pattern: str) -> None:
@@ -186,12 +222,14 @@ if tool in PATH_TOOLS:
         raw = tool_input.get("path", "")
     elif tool == "Glob":
         raw = tool_input.get("path", "") or tool_input.get("pattern", "")
+    elif tool == "NotebookEdit":
+        raw = tool_input.get("notebook_path", "")
     else:
         raw = tool_input.get("file_path", "")
     if raw:
         path = normalize_path(raw, base=cwd)
         target_for_log = path
-        reason = path_denied(path)
+        reason = path_denied(path, read_only=tool in ("Read", "Glob", "Grep"))
         if reason:
             matched_pattern = reason
 elif tool == "Bash":
@@ -211,7 +249,7 @@ elif tool == "Bash":
     # 3. Explicit path tokens outside the allowed roots.
     if not matched_pattern:
         for cand in bash_path_candidates(command):
-            reason = path_denied(normalize_path(cand, base=cwd))
+            reason = path_denied(normalize_path(cand, base=cwd), read_only=True)
             if reason:
                 matched_pattern = reason
                 break
@@ -219,4 +257,6 @@ elif tool == "Bash":
 if matched_pattern:
     audit(tool, target_for_log, matched_pattern)
     print(f"Blocked by pattern: {matched_pattern}", file=sys.stderr)
+    if matched_pattern == "outside-safe-roots" and not SAFE_ROOTS:
+        print("Hint: CLAUDE_SAFE_ROOTS is not set, so no workspace is allowed.", file=sys.stderr)
     sys.exit(2)

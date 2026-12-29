@@ -3,7 +3,7 @@ plugins {
 }
 
 allprojects {
-    group = "com.tsasfalvi"
+    group = "toolsroot"
     version = "0.0.1"
 }
 
