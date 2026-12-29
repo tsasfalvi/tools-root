@@ -1,0 +1,28 @@
+spring:
+  main:
+    banner-mode: off
+  ai:
+    mcp:
+      server:
+        name: 'bitbucket'
+        annotation-scanner:
+          enabled: true
+    mvc:
+      async:
+        request-timeout: -1
+  config:
+    import:
+      - 'optional:file:${user.home}/.config/tsasfalvi/bitbucket-mcp.yaml'
+
+server:
+  port: 8766
+
+logging:
+  level:
+    root: 'WARN'
+    com.tsasfalvi.tools.bitbucket: 'INFO'
+
+# Bitbucket configuration keys (provide values in application-local.yaml)
+BITBUCKET_WORKSPACE: 'value'
+BITBUCKET_EMAIL: 'value'
+BITBUCKET_API_TOKEN: 'value'

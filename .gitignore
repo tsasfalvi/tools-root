@@ -1,0 +1,17 @@
+build
+.idea
+logs
+.gradle
+application-local.yaml
+claude_tmp
+
+# api-client: ignore actual config, track *.example.json
+api-client/config/requests.json
+api-client/config/environments.json
+api-client/config/secrets.json
+
+# xml: extractor output files
+xml/output*.xml
+
+docker-tools/mitm-data
+docker-tools/scripts

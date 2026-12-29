@@ -1,0 +1,27 @@
+[versions]
+springBootVersion = "3.5.4"
+springBootDependencyManagementVersion = "1.1.7"
+springAiVersion = "1.1.6"
+playwrightVersion = "1.54.0"
+jacksonVersion = "2.17.2"
+junitVersion = "5.10.0"
+mockitoVersion = "5.11.0"
+assertjVersion = "3.26.3"
+wiremockVersion = "3.6.0"
+
+[plugins]
+springBootPlugin = { id = "org.springframework.boot", version.ref = "springBootVersion"}
+springBootDependencyManagementPlugin = { id = "io.spring.dependency-management", version.ref = "springBootDependencyManagementVersion"}
+
+[libraries]
+springAiBom = { module = "org.springframework.ai:spring-ai-bom", version.ref = "springAiVersion" }
+springAiMcpServer = { module = "org.springframework.ai:spring-ai-starter-mcp-server" }
+springAiMcpServerWebMvc = { module = "org.springframework.ai:spring-ai-starter-mcp-server-webmvc" }
+playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwrightVersion" }
+jacksonDatabind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jacksonVersion" }
+junitBom = { module = "org.junit:junit-bom", version.ref = "junitVersion" }
+junitJupiter = { module = "org.junit.jupiter:junit-jupiter" }
+mockitoBom = { module = "org.mockito:mockito-bom", version.ref = "mockitoVersion" }
+mockitoJunitJupiter = { module = "org.mockito:mockito-junit-jupiter" }
+assertjCore = { module = "org.assertj:assertj-core", version.ref = "assertjVersion" }
+wiremockStandalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremockVersion" }

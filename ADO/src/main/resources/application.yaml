@@ -1,0 +1,33 @@
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+  ai:
+    mcp:
+      server:
+        stdio: true
+        name: 'azure-devops'
+        annotation-scanner:
+          enabled: true
+  config:
+    import:
+      - 'optional:file:${user.home}/.config/tsasfalvi/ado-mcp.yaml'
+
+logging:
+  level:
+    root: 'WARN'
+    com.tsasfalvi.tools.ado: 'INFO'
+
+# ADO configuration keys (provide values in application-local.yaml)
+ADO_ORGANIZATION: 'value'
+ADO_PROJECT: 'value'
+ADO_TEAM: 'value'
+ADO_PAT: 'value'
+
+# TimeLog configuration keys (provide values in application-local.yaml)
+TIMELOG_BASE_URL: 'value'
+TIMELOG_API_KEY: 'value'
+TIMELOG_PROJECT_ID: 'value'
+TIMELOG_USER_ID: 'value'
+TIMELOG_USER_NAME: 'value'
+TIMELOG_USER_MAKING_CHANGE: 'value'
