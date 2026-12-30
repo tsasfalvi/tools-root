@@ -66,7 +66,7 @@ variable in the same file:
 }
 ```
 
-Inside the container, compose sets `CLAUDE_SAFE_ROOTS` for you. Test the hook with
+The hook is for Claude running on the host; the container does not use it. Test the hook with
 `bash claude/hooks/test_deny_sensitive_access.sh`.
 
 ## Claude Code plugin: `tools-root`

@@ -13,15 +13,16 @@ services:
     stdin_open: true
     tty: true
     working_dir: ${WORKSPACE:?set WORKSPACE in .env (see .env.example)}
-    environment:
-      # Read by the deny hook (claude/hooks/deny_sensitive_access.py).
-      CLAUDE_SAFE_ROOTS: ${WORKSPACE}
     volumes:
       # Same path as on the host so absolute paths in CLAUDE.md / scripts still resolve.
       # The container user has HOST_UID/HOST_GID, so the bind mount has the same owner on both sides.
       - ${WORKSPACE}:${WORKSPACE}
       # Claude login + config live in a volume, separate from the host ~/.claude.
       - claude-config:/home/${USERNAME}/.claude-docker
+      # Claude settings versioned in this repo; they survive deletion of the claude-config volume.
+      # A directory, not a single file, so edits and git pulls show up. If git removes and recreates
+      # the directory (checkout of a commit without it), recreate the container.
+      - ./managed:/etc/claude-code:ro
       - m2-cache:/home/${USERNAME}/.m2
       - gradle-cache:/home/${USERNAME}/.gradle
     # Deliberately NOT mounted: ~/.ssh, ~/.aws, host ~/.claude (no extra credentials).

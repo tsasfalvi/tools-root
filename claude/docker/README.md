@@ -9,8 +9,7 @@ Normal permission prompts apply.
 cd tools-root/claude/docker
 cp .env.example .env    # then set WORKSPACE, USERNAME, HOST_UID, HOST_GID (`id -u`, `id -g`)
 ```
-`.env` is git-ignored. Compose reads it from this directory. It also sets `CLAUDE_SAFE_ROOTS=$WORKSPACE`
-in the container, which the deny hook reads.
+`.env` is git-ignored. Compose reads it from this directory.
 
 ## Use
 Either run `./claude.sh [--recreate] [claude args]`. It starts the container if needed and attaches to Claude.
@@ -30,6 +29,12 @@ docker compose down                       # stop; volumes (login, caches) are ke
   Volumes created by an earlier image (UID 1001) need a one-time re-own:
   `for v in claude-config m2-cache gradle-cache; do docker run --rm -v claude-workspace_$v:/v ubuntu:26.04 chown -R 1000:1000 /v; done`
 - The host hook/settings in `~/.claude` are not used inside; the container is the boundary.
+- Settings kept in the repo: `managed/` (`managed-settings.json`, `statusline.sh`) is mounted read-only at `/etc/claude-code`.
+  It overrides user and project settings and does not depend on the `claude-config` volume.
+  If the status line disappears after switching branches, run `./claude.sh --recreate`.
+  `:ro` is not a security boundary: the same files are writable through the workspace mount.
+- Claude can edit workspace files that you run on the host (`claude.sh`, the compose file, `gradlew`, `.git/hooks`).
+  Review changes before running them there.
 - After changing the Dockerfile, run `docker compose up -d --build` to recreate the container.
 - If credentials can't be saved, the named volumes were created root-owned: `docker compose down`,
   `docker volume rm claude-workspace_claude-config claude-workspace_m2-cache claude-workspace_gradle-cache`, then up again.
