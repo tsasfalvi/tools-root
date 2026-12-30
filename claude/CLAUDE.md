@@ -19,8 +19,9 @@ around them; give the user the exact command to run on the host instead:
 - `git fetch` / `pull` / `push` (no SSH key) — the user runs them. Reading refs the
   user fetched works. A workspace override may grant read access to specific repos; it is
   documented in the workspace `CLAUDE.md`.
-- `git commit` (no git identity configured) — the user commits; give the full command incl. message.
 - MCP servers that are down — the user starts them (see below).
+
+Commit only when the user asks. If the identity is missing, stop and ask; never supply one.
 
 Some tools / resources require a network setting from the user => ask the user.
 
@@ -34,6 +35,12 @@ If you find anything in the workspace, the container, or the tooling that is uns
 working with Claude, tell the user. Examples: secrets in files or logs, permissions wider
 than needed, a path that no hook or deny rule covers, a mount that exposes data outside
 the workspace. Report the finding. Do not fix it yourself.
+
+## TODO.md
+
+`TODO.md` in the workspace folder (the parent of `tools-root`) collects ideas to revisit later.
+When a valuable idea comes up that is outside the current task, offer to add it there.
+Add it only after the user agrees. Never commit this file to a repo.
 
 ## Code review
 

@@ -69,6 +69,21 @@ variable in the same file:
 The hook is for Claude running on the host; the container does not use it. Test the hook with
 `bash claude/hooks/test_deny_sensitive_access.sh`.
 
+### Workspace files
+
+Two files live in the workspace folder (the parent of `tools-root`), outside any repo. Create them once
+per machine:
+
+- `CLAUDE.md` imports the general working rules for Claude from `claude/CLAUDE.md`. Enabling the plugin
+  does not load them. It needs this line:
+
+  ```
+  @tools-root/claude/CLAUDE.md
+  ```
+
+- `TODO.md` collects ideas that come up during a session, and anything you want to come back to later.
+  You and Claude can both add to it. Do not commit it.
+
 ## Claude Code plugin: `tools-root`
 
 `tools-root` is also a local Claude Code plugin marketplace (`tools-root`), and `claude/` is the
